@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EliteKicks - Loja Premium</title>
+<style>
+    :root {
+        --verde-claro: #2ecc71; /* Tom de verde mais claro e moderno */
+        --bg-cinza: #f4f4f4;
+    }
+    body {font-family: 'Segoe UI', sans-serif; margin:0; background: var(--bg-cinza); color:#111;}
+    
+    /* Header e Pesquisa */
+    header {background:#fff; padding:20px; text-align:center; border-bottom:1px solid #ddd; position: sticky; top: 0; z-index: 100;} 
+    header h1 {margin:0; font-size:28px; letter-spacing: -1px; font-weight: 800;}
+    
+    .top-bar {display:flex; justify-content:center; gap:15px; align-items:center; margin-top: 15px;}
+    .top-bar button {background:black; color:white; border:none; padding:10px 20px; border-radius:25px; cursor:pointer; font-weight: bold; transition: 0.3s;}
+    
+    .search-container { max-width: 600px; margin: 15px auto 0; position: relative; }
+    input#search {
+        width: 100%; padding: 14px 25px; border-radius: 30px; border: 2px solid #eee; 
+        outline: none; font-size: 16px; transition: 0.3s; box-sizing: border-box;
+    }
+    input#search:focus { border-color: #000; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+    /* Grid de Produtos */
+    .container {display:flex; flex-wrap:wrap; gap:20px; padding:30px; justify-content:center;}
+    .card {background:#fff; padding:15px; border-radius:20px; width:240px; text-align:center; border: 1px solid transparent; transition: 0.3s; cursor: pointer;}
+    .card:hover {transform: translateY(-8px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-color: #eee;}
+    .card img {width:100%; border-radius: 15px; margin-bottom: 10px;}
+    .card h4 {margin: 10px 0 5px; font-size: 18px;}
+    
+    /* Preço Verde Claro */
+    .price-tag { color: var(--verde-claro); font-weight: 800; font-size: 20px; margin-bottom: 15px; display: block;}
+
+    .btn-black {padding:12px; border:none; border-radius:25px; background:black; color:white; cursor:pointer; width:100%; font-weight: bold; font-size: 14px;}
+
+    /* Modais */
+    .modal {display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index: 1000; backdrop-filter: blur(8px);}
+    .modal-content {background:white; padding: 35px; border-radius: 30px; width: 90%; max-width: 420px; text-align: center; position: relative;}
+    .modal-content input, .modal-content select { width: 100%; padding: 15px; margin-top: 12px; border-radius: 15px; border: 1px solid #ddd; box-sizing: border-box; outline: none;}
+
+    /* Animação de Sucesso */
+    .loader { border: 5px solid #f3f3f3; border-top: 5px solid var(--verde-claro); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 20px auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .success-icon { font-size: 70px; color: var(--verde-claro); margin-bottom: 15px; display: none; }
+
+    /* Páginas de Detalhes e Carrinho */
+    .product-page, .cart-page {display:none; padding:40px 20px; max-width:1100px; margin:auto; background: #fff; border-radius: 30px; margin-top: 20px;}
+    .product-flex {display:flex; gap:50px; flex-wrap:wrap; align-items: center; justify-content: center;}
+    .product-flex img {width:100%; max-width:500px; border-radius: 25px;}
+    .size-grid {display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px 0;}
+    .size-grid div {border:1px solid #ddd; padding:15px; text-align:center; cursor:pointer; border-radius: 10px; font-weight: bold;}
+    .size-grid div.active {background:black; color:white; border-color: black;}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>EliteKicks</h1>
+    <div class="search-container">
+        <input type="text" id="search" placeholder="O que você está procurando hoje?" onkeyup="searchProduct()">
+    </div>
+    <div class="top-bar">
+        <button onclick="showHome()">Início</button>
+        <button onclick="showCart()">🛒 Carrinho (<span id="cartCount">0</span>)</button>
+    </div>
+</header>
+
+<div class="container" id="products"></div>
+
+<!-- Página de Produto -->
+<div class="product-page" id="productPage">
+    <div class="product-flex">
+        <img id="productImg">
+        <div class="product-info">
+            <h2 id="productName" style="font-size: 32px; margin-bottom: 10px;"></h2>
+            <span class="price-tag" id="displayPrice" style="font-size: 30px;"></span>
+            <p style="color: #666;">Parcelamento em até 12x sem juros no cartão.</p>
+            <h4>Selecione o Tamanho:</h4>
+            <div class="size-grid" id="sizes"></div>
+            <button class="btn-black" style="height: 55px; font-size: 16px;" onclick="addToCart()">ADICIONAR AO CARRINHO</button>
+            <button class="btn-black" style="background: none; color: #777; margin-top: 15px;" onclick="showHome()">← Voltar para vitrine</button>
+        </div>
+    </div>
+</div>
+
+<!-- Carrinho -->
+<div class="cart-page" id="cartPage">
+    <h2 style="border-bottom: 2px solid #eee; padding-bottom: 15px;">Seu Carrinho</h2>
+    <div id="cartItems" style="margin-bottom: 30px;"></div>
+    <div style="text-align: right;">
+        <h3 id="totalValue" style="font-size: 24px;">Total: R$ 0,00</h3>
+        <button class="btn-black" id="btnCheckout" style="width: 250px; height: 50px;" onclick="openPayment()">FECHAR PEDIDO</button>
+    </div>
+</div>
+
+<!-- Modal Pagamento -->
+<div class="modal" id="paymentModal">
+    <div class="modal-content">
+        <h3>Forma de Pagamento</h3>
+        <select id="paymentMethod" onchange="toggleCard()">
+            <option value="pix">PIX (Aprovação imediata)</option>
+            <option value="credito">Cartão de Crédito</option>
+            <option value="debito">Cartão de Débito</option>
+        </select>
+        <div id="cardFields" style="display:none;">
+            <input id="cardNumber" type="text" maxlength="16" placeholder="Número do cartão">
+            <input id="cardName" type="text" placeholder="Nome impresso">
+            <div style="display: flex; gap: 10px;">
+                <input id="cardDate" placeholder="MM/AA" maxlength="5">
+                <input id="cardCVV" placeholder="CVV" maxlength="3">
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn-black" style="background:#eee; color:#333;" onclick="document.getElementById('paymentModal').style.display='none'">Voltar</button>
+            <button class="btn-black" onclick="goToAddress()">Próximo</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Endereço -->
+<div class="modal" id="addressModal">
+    <div class="modal-content">
+        <h3>Endereço de Entrega</h3>
+        <input id="cep" type="text" maxlength="8" placeholder="Digite seu CEP" onkeyup="buscaCEP(this.value)">
+        <input id="rua" type="text" placeholder="Rua / Logradouro">
+        <input id="numero" type="text" placeholder="Número">
+        <input id="bairro" type="text" placeholder="Bairro">
+        <input id="cidade" type="text" placeholder="Cidade" readonly>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn-black" style="background:#eee; color:#333;" onclick="backToPayment()">Voltar</button>
+            <button class="btn-black" onclick="finalizarComAnimacao()">Finalizar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Sucesso -->
+<div class="modal" id="successModal">
+    <div class="modal-content">
+        <div id="loaderArea">
+            <div class="loader"></div>
+            <p>Validando pagamento...</p>
+        </div>
+        <div id="successArea" style="display:none;">
+            <div class="success-icon" id="checkIcon" style="display: block;">✓</div>
+            <h2 style="margin-bottom: 5px;">Pedido Realizado!</h2>
+            <p style="color: #666; margin-bottom: 25px;">Obrigado por comprar na EliteKicks.</p>
+            <button class="btn-black" onclick="location.reload()">VOLTAR PARA A HOME</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const products = [
+    {name:"Nike Air Force 1 '07", img:"https://imgnike-a.akamaihd.net/1920x1920/01113751A2.jpg", price: 389.90},
+    {name:"Nike Air Max 90", img:"https://imgnike-a.akamaihd.net/360x360/009318IDA2.jpg", price: 449.90},
+    {name:"Nike Dunk Low Retro", img:"https://imgnike-a.akamaihd.net/360x360/017075IDA10.jpg", price: 419.90},
+    {name:"Nike Air Max 97", img:"https://imgnike-a.akamaihd.net/1300x1300/016324IGA10.jpg", price: 529.90},
+    {name:"Nike Pegasus 40", img:"https://imgnike-a.akamaihd.net/360x360/0258035AA12.jpg", price: 369.90},
+    {name:"Nike Blazer Mid '77", img:"https://imgnike-a.akamaihd.net/360x360/02277051A8.jpg", price: 349.90},
+    {name:"Nike Cortez Classic", img:"https://imgnike-a.akamaihd.net/360x360/07539152A2.jpg", price: 299.90},
+    {name:"Nike React Vision", img:"https://imgnike-a.akamaihd.net/360x360/00762015A7.jpg", price: 479.90}
+];
+
+let cart = [];
+let selectedSize = null;
+let currentProduct = null;
+
+// Função de Pesquisa Funcional
+function searchProduct() {
+    const termo = document.getElementById('search').value.toLowerCase();
+    const filtrados = products.filter(p => p.name.toLowerCase().includes(termo));
+    loadProducts(filtrados);
+}
+
+function loadProducts(lista = products){
+    const container = document.getElementById('products');
+    container.innerHTML = lista.map((p) => `
+        <div class="card" onclick="openProduct(${products.indexOf(p)})">
+            <img src="${p.img}">
+            <h4>${p.name}</h4>
+            <span class="price-tag">R$ ${p.price.toFixed(2).replace('.',',')}</span>
+            <button class="btn-black">VER DETALHES</button>
+        </div>`).join('');
+    
+    if(lista.length === 0) container.innerHTML = "<p>Nenhum tênis encontrado para essa busca.</p>";
+}
+
+function openProduct(index){
+    currentProduct = products[index];
+    selectedSize = null;
+    document.getElementById('products').style.display='none';
+    document.getElementById('productPage').style.display='block';
+    document.getElementById('productName').innerText = currentProduct.name;
+    document.getElementById('productImg').src = currentProduct.img;
+    document.getElementById('displayPrice').innerText = `R$ ${currentProduct.price.toFixed(2).replace('.',',')}`;
+    const sc = document.getElementById('sizes');
+    sc.innerHTML = [38,39,40,41,42,43,44].map(s => `<div onclick="event.stopPropagation(); selectSize(this,${s})">${s}</div>`).join('');
+}
+
+function selectSize(el, s){ 
+    document.querySelectorAll('#sizes div').forEach(d=>d.classList.remove('active'));
+    el.classList.add('active'); 
+    selectedSize = s; 
+}
+
+function addToCart(){
+    if(!selectedSize) return alert("Por favor, escolha um tamanho primeiro!");
+    cart.push({...currentProduct, size: selectedSize});
+    document.getElementById('cartCount').innerText = cart.length;
+    showCart();
+}
+
+function showCart(){
+    document.getElementById('products').style.display='none';
+    document.getElementById('productPage').style.display='none';
+    document.getElementById('cartPage').style.display='block';
+    const container = document.getElementById('cartItems');
+    let total = 0;
+    container.innerHTML = cart.map((item, index)=>{
+        total += item.price;
+        return `<div style="display:flex; align-items:center; gap:15px; background:#f9f9f9; padding:15px; border-radius:15px; margin-bottom:10px;">
+                    <img src="${item.img}" width="60" style="border-radius:10px;">
+                    <div style="flex:1"><strong>${item.name}</strong><br>Tamanho: ${item.size}</div>
+                    <div style="color:var(--verde-claro); font-weight:bold;">R$ ${item.price.toFixed(2).replace('.',',')}</div>
+                </div>`;
+    }).join('');
+    document.getElementById('totalValue').innerText = `Total: R$ ${total.toFixed(2).replace('.',',')}`;
+    document.getElementById('btnCheckout').style.display = cart.length ? 'inline-block' : 'none';
+}
+
+function showHome(){ 
+    document.getElementById('productPage').style.display='none'; 
+    document.getElementById('cartPage').style.display='none'; 
+    document.getElementById('products').style.display='flex'; 
+    loadProducts();
+}
+
+function openPayment(){ document.getElementById('paymentModal').style.display='flex'; }
+function toggleCard(){ document.getElementById('cardFields').style.display = document.getElementById('paymentMethod').value === 'pix' ? 'none' : 'block'; }
+function goToAddress(){ document.getElementById('paymentModal').style.display='none'; document.getElementById('addressModal').style.display='flex'; }
+function backToPayment(){ document.getElementById('addressModal').style.display='none'; document.getElementById('paymentModal').style.display='flex'; }
+
+async function buscaCEP(v) {
+    if(v.length === 8) {
+        const r = await fetch(`https://viacep.com.br/ws/${v}/json/`);
+        const d = await r.json();
+        if(!d.erro) { 
+            document.getElementById('rua').value = d.logradouro; 
+            document.getElementById('bairro').value = d.bairro; 
+            document.getElementById('cidade').value = d.localidade; 
+        }
+    }
+}
+
+function finalizarComAnimacao() {
+    if(document.getElementById('numero').value === "") return alert("Preencha o número da residência!");
+    document.getElementById('addressModal').style.display = 'none';
+    document.getElementById('successModal').style.display = 'flex';
+    setTimeout(() => {
+        document.getElementById('loaderArea').style.display = 'none';
+        document.getElementById('successArea').style.display = 'block';
+    }, 2500);
+}
+
+loadProducts();
+</script>
+</body>
+</html>
